@@ -2,7 +2,7 @@
 
 #include "store_microsoft/store_microsoft_platform.h"
 
-#include <mutex>
+#include "core/foundation/threading/sync.h"
 
 namespace nxm::store_microsoft {
 
@@ -34,7 +34,7 @@ public:
 
 private:
   MicrosoftPlatform &m_platform;
-  mutable std::mutex m_mutex;
+  mutable nx::mutex m_mutex;
   bool m_pending = false;
   winrt::Windows::Services::Store::StoreRateAndReviewStatus m_status =
       winrt::Windows::Services::Store::StoreRateAndReviewStatus::Error;

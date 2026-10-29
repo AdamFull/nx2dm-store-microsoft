@@ -4,7 +4,7 @@
 
 #include "store/store_service.h"
 
-#include <mutex>
+#include "core/foundation/threading/sync.h"
 
 namespace nxm::store_microsoft {
 
@@ -49,7 +49,7 @@ public:
 
 private:
   MicrosoftPlatform &m_platform;
-  mutable std::mutex m_mutex;
+  mutable nx::mutex m_mutex;
   bool m_base_active = false;
   nx::vector<nx::string> m_owned_dlc_ids;
 };
@@ -76,7 +76,7 @@ public:
 
 private:
   MicrosoftPlatform &m_platform;
-  mutable std::mutex m_mutex;
+  mutable nx::mutex m_mutex;
   nx::vector<store::StoreProduct> m_products;
   bool m_purchase_pending = false;
   nx::string m_purchase_error;

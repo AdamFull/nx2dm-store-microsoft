@@ -13,7 +13,7 @@ namespace nxm::store_microsoft {
 bool MicrosoftCore::is_owned(const nx::string_view dlc_id) const {
   if (!m_platform.ready())
     return false;
-  const std::lock_guard lock(m_mutex);
+  const nx::scoped_lock lock(m_mutex);
   if (dlc_id.empty())
     return m_base_active;
   for (const nx::string &id : m_owned_dlc_ids)
@@ -23,7 +23,7 @@ bool MicrosoftCore::is_owned(const nx::string_view dlc_id) const {
 }
 
 nx::vector<nx::string> MicrosoftCore::owned_dlc_ids() const {
-  const std::lock_guard lock(m_mutex);
+  const nx::scoped_lock lock(m_mutex);
   return m_owned_dlc_ids;
 }
 
@@ -49,7 +49,7 @@ void MicrosoftCore::refresh_license() {
             if (entry.Value().IsActive())
               owned_dlc_ids.push_back(utf8_from_hstring(entry.Key()));
           }
-          const std::lock_guard lock(m_mutex);
+          const nx::scoped_lock lock(m_mutex);
           m_base_active = license.IsActive();
           m_owned_dlc_ids = std::move(owned_dlc_ids);
         } catch (const winrt::hresult_error &) {
@@ -60,12 +60,12 @@ void MicrosoftCore::refresh_license() {
 // -- MicrosoftIap ---------------------------------------------------------
 
 nx::vector<store::StoreProduct> MicrosoftIap::products() const {
-  const std::lock_guard lock(m_mutex);
+  const nx::scoped_lock lock(m_mutex);
   return m_products;
 }
 
 bool MicrosoftIap::purchase_pending() const {
-  const std::lock_guard lock(m_mutex);
+  const nx::scoped_lock lock(m_mutex);
   return m_purchase_pending;
 }
 
@@ -75,7 +75,7 @@ bool MicrosoftIap::purchase_pending() const {
 // (all single-threaded via their own pump). Read it promptly; don't hold
 // onto it across another call into this class.
 nx::string_view MicrosoftIap::purchase_error() const {
-  const std::lock_guard lock(m_mutex);
+  const nx::scoped_lock lock(m_mutex);
   return m_purchase_error.view();
 }
 
@@ -84,7 +84,7 @@ bool MicrosoftIap::purchase(const nx::string_view product_id) {
     return false;
   const winrt::hstring store_id = hstring_from_utf8(product_id);
   {
-    const std::lock_guard lock(m_mutex);
+    const nx::scoped_lock lock(m_mutex);
     m_purchase_pending = true;
     m_purchase_error = nx::string{};
   }
@@ -92,7 +92,7 @@ bool MicrosoftIap::purchase(const nx::string_view product_id) {
       [this](const winrt::Windows::Foundation::IAsyncOperation<
                  winrt::Windows::Services::Store::StorePurchaseResult> &op,
              const winrt::Windows::Foundation::AsyncStatus status) {
-        const std::lock_guard lock(m_mutex);
+        const nx::scoped_lock lock(m_mutex);
         m_purchase_pending = false;
         if (status != winrt::Windows::Foundation::AsyncStatus::Completed) {
           m_purchase_error = nx::string("purchase request did not complete");
@@ -145,7 +145,7 @@ void MicrosoftIap::refresh_products(const nx::vector<nx::string> &) {
                 utf8_from_hstring(item.Price().FormattedPrice());
             products.push_back(std::move(product));
           }
-          const std::lock_guard lock(m_mutex);
+          const nx::scoped_lock lock(m_mutex);
           m_products = std::move(products);
         } catch (const winrt::hresult_error &) {
         }
