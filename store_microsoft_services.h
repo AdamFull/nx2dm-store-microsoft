@@ -4,6 +4,7 @@
 
 #include "store/store_service.h"
 
+#include "core/foundation/core/foundation.h"
 #include "core/foundation/threading/sync.h"
 
 namespace nxm::store_microsoft {
@@ -23,8 +24,7 @@ namespace nxm::store_microsoft {
 
 class MicrosoftCore final : public store::StoreCore {
 public:
-  explicit MicrosoftCore(MicrosoftPlatform &platform) noexcept
-      : m_platform(platform) {}
+  explicit MicrosoftCore(MicrosoftPlatform &platform) : m_platform(platform) {}
 
   [[nodiscard]] bool is_owned(nx::string_view dlc_id = {}) const override;
   [[nodiscard]] nx::vector<nx::string> owned_dlc_ids() const override;
@@ -48,16 +48,21 @@ public:
   void refresh_ownership(nx::string_view = {}) override { refresh_license(); }
 
 private:
+  /// What a license refresh writes, shared with its completion so one that
+  /// lands after this service is gone writes nothing freed.
+  struct License {
+    mutable nx::mutex mutex;
+    bool base_active = false;
+    nx::vector<nx::string> owned_dlc_ids;
+  };
+
   MicrosoftPlatform &m_platform;
-  mutable nx::mutex m_mutex;
-  bool m_base_active = false;
-  nx::vector<nx::string> m_owned_dlc_ids;
+  nx::shared_ptr<License> m_license = nx::make_shared<License>();
 };
 
 class MicrosoftIap final : public store::StoreIap {
 public:
-  explicit MicrosoftIap(MicrosoftPlatform &platform) noexcept
-      : m_platform(platform) {}
+  explicit MicrosoftIap(MicrosoftPlatform &platform) : m_platform(platform) {}
 
   [[nodiscard]] nx::vector<store::StoreProduct> products() const override;
   bool purchase(nx::string_view product_id) override;
@@ -76,11 +81,17 @@ public:
   void refresh_products(const nx::vector<nx::string> &product_ids = {}) override;
 
 private:
+  /// What the product query and purchase completions write, shared with
+  /// them as License is.
+  struct Shared {
+    mutable nx::mutex mutex;
+    nx::vector<store::StoreProduct> products;
+    bool purchase_pending = false;
+    nx::string purchase_error;
+  };
+
   MicrosoftPlatform &m_platform;
-  mutable nx::mutex m_mutex;
-  nx::vector<store::StoreProduct> m_products;
-  bool m_purchase_pending = false;
-  nx::string m_purchase_error;
+  nx::shared_ptr<Shared> m_shared = nx::make_shared<Shared>();
   mutable nx::string m_purchase_error_read;
 };
 
