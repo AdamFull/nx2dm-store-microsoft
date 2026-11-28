@@ -69,14 +69,12 @@ bool MicrosoftIap::purchase_pending() const {
   return m_purchase_pending;
 }
 
-// The returned view is only valid at the moment of the call - a concurrent
-// WinRT-thread-pool completion could reassign the string it points into
-// right after this returns, unlike every other backend in this family
-// (all single-threaded via their own pump). Read it promptly; don't hold
-// onto it across another call into this class.
+// A WinRT completion reassigns m_purchase_error on its own thread, so the
+// view is of a copy only this call writes: it holds until the next call.
 nx::string_view MicrosoftIap::purchase_error() const {
   const nx::scoped_lock lock(m_mutex);
-  return m_purchase_error.view();
+  m_purchase_error_read = m_purchase_error;
+  return m_purchase_error_read.view();
 }
 
 bool MicrosoftIap::purchase(const nx::string_view product_id) {

@@ -62,6 +62,7 @@ public:
   [[nodiscard]] nx::vector<store::StoreProduct> products() const override;
   bool purchase(nx::string_view product_id) override;
   [[nodiscard]] bool purchase_pending() const override;
+  /// Valid until the next call; read on one thread.
   [[nodiscard]] nx::string_view purchase_error() const override;
 
   /// Fires StoreContext::GetAssociatedStoreProductsAsync() for every
@@ -80,6 +81,7 @@ private:
   nx::vector<store::StoreProduct> m_products;
   bool m_purchase_pending = false;
   nx::string m_purchase_error;
+  mutable nx::string m_purchase_error_read;
 };
 
 }
