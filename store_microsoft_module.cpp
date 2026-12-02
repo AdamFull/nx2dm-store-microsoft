@@ -36,6 +36,7 @@ public:
     nxe::ModuleDescriptor out{};
     out.id = "store_microsoft";
     out.version = {1, 0, 0};
+    out.editing = nxe::ModuleEditing::Idle;
     out.provided_services = PROVIDED_SERVICES;
     out.platforms = nxe::ModulePlatform::Windows;
     return out;
